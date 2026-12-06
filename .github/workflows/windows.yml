@@ -12,19 +12,27 @@ on:
 permissions:
   contents: write
 
+# Windows refuse les dossiers qui finissent par un point (le dépôt s'appelle « zap-tv. ») :
+# on travaille donc dans D:\zap au lieu du dossier habituel.
+defaults:
+  run:
+    shell: bash
+    working-directory: D:\
+
 jobs:
   windows:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v5
-
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
 
+      - name: Récupérer le code
+        run: git clone --depth 1 --branch "${{ github.ref_name }}" "https://github.com/${{ github.repository }}.git" /d/zap
+
       - name: Construire l'installateur
-        shell: bash
         run: |
+          cd /d/zap
           mkdir -p desktop/app
           cp app/src/main/assets/index.html desktop/app/index.html
           cd desktop
@@ -32,9 +40,13 @@ jobs:
           npm run dist
 
       - name: Publier (sans remplacer la version Android)
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: windows-1.2.${{ github.run_number }}
-          name: Zap TV pour Windows 1.2.${{ github.run_number }}
-          files: desktop/dist/ZapTV-Setup.exe
-          make_latest: false
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd /d/zap
+          gh release create "windows-1.2.${{ github.run_number }}" desktop/dist/ZapTV-Setup.exe \
+            --repo "${{ github.repository }}" \
+            --target "${{ github.sha }}" \
+            --title "Zap TV pour Windows 1.2.${{ github.run_number }}" \
+            --notes "Installateur Windows de Zap TV. Double-cliquez sur ZapTV-Setup.exe pour installer." \
+            --latest=false
