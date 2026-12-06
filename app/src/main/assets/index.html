@@ -416,6 +416,7 @@ html:not(.tv) .row{content-visibility:auto;contain-intrinsic-size:auto 320px}
       <span class="livb">Direct</span>
       <span class="sp"></span>
       <button class="nextb" id="bNext" hidden data-i="next">Épisode suivant</button>
+      <button class="nextb" id="pVlc" hidden>Ouvrir dans VLC</button>
       <button class="ib" id="bPip" aria-label="Image dans l'image" data-i="pip"></button>
       <button class="ib" id="bFs" aria-label="Plein écran" data-i="fs"></button>
     </div>
@@ -477,7 +478,7 @@ if(TV)html.classList.add('tv','kb');
 const S={get(k,d){try{const v=localStorage.getItem('zap.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('zap.'+k,JSON.stringify(v));return true}catch(e){return false}}};
 /* réglages de l'utilisateur */
 const cfg=Object.assign({fmt:'ts',buf:'balanced',dns:true,anim:TV?'lite':'full'},S.get('cfg',{}));
-function applyCfg(){html.classList.toggle('lite',cfg.anim==='lite');try{window.ZapNative&&ZapNative.setSecureDns&&ZapNative.setSecureDns(!!cfg.dns)}catch(e){}}
+function applyCfg(){html.classList.toggle('lite',cfg.anim==='lite');try{window.ZapNative&&ZapNative.setSecureDns&&ZapNative.setSecureDns(!!cfg.dns)}catch(e){}try{window.ZapDesk&&ZapDesk.setSecureDns(!!cfg.dns)}catch(e){}}
 const saveCfg=()=>{S.set('cfg',cfg);applyCfg()};
 applyCfg();
 /* base locale (IndexedDB) : catalogue et fiches gardés d'une session à l'autre */
@@ -764,6 +765,7 @@ function enrichLater(){
 const chipBtn=(attr,label,on,icon)=>`<button class="chip" ${attr} aria-pressed="${!!on}">${icon||''}${esc(label)}</button>`;
 const setRow=(title,sub,btns,id)=>`<section class="row"${id?` id="${id}"`:''}><div class="rh"><h2>${esc(title)}</h2>${sub?`<span>${sub}</span>`:''}</div><div class="rw"><div class="rail chipr">${btns}</div></div></section>`;
 function vpnRow(){
+  if(window.ZapDesk)return setRow('VPN',"Sur Windows, installez l'appli gratuite Cloudflare WARP (1.1.1.1) : elle protège toute la connexion du PC, Zap TV compris.",chipBtn('data-set="warp-win"','Télécharger Cloudflare WARP',false,I.shield));
   if(!window.ZapNative)return setRow('VPN',"Disponible dans l'app Android TV : il protège la connexion des chaînes et contourne le bridage du fournisseur d'accès.",chipBtn('data-set="noop"','Disponible sur la TV',false,I.shield));
   const s=vpnSt.state||'off',on=s==='on',busy=s==='connecting';
   const txt=s==='off'?'Désactivé':vpnSt.info||(on?'Activé':s==='error'?'Erreur':'Connexion…');
@@ -774,6 +776,9 @@ function vpnRow(){
 }
 function settingsRows(){
   const N=!!window.ZapNative,R=[vpnRow];
+  if(!N&&window.ZapDesk)R.push(
+    ()=>setRow('DNS sécurisé',"Évite les blocages et lenteurs des serveurs DNS du fournisseur d'accès.",chipBtn('data-set="dns-on"','Activé',cfg.dns)+chipBtn('data-set="dns-off"','Désactivé',!cfg.dns)),
+    ()=>setRow('Lecteur VLC',"Pour les films en MKV ou AVI et les chaînes difficiles : le bouton VLC du lecteur ouvre la vidéo dans VLC (gratuit).",chipBtn('data-set="vlc-get"','Télécharger VLC',false)));
   if(N)R.push(
     ()=>setRow('Format des chaînes',"Le TS démarre plus vite et coupe moins avec la plupart des abonnements Xtream. Si un format échoue, l'autre est essayé tout seul.",chipBtn('data-set="fmt-ts"','TS (recommandé)',cfg.fmt==='ts')+chipBtn('data-set="fmt-hls"','HLS',cfg.fmt==='hls')),
     ()=>setRow('Mémoire tampon',"Plus elle est grande, moins l'image se fige quand la connexion faiblit.",chipBtn('data-set="buf-fast"','Démarrage rapide',cfg.buf==='fast')+chipBtn('data-set="buf-balanced"','Équilibré',cfg.buf==='balanced')+chipBtn('data-set="buf-stable"','Anti-coupure',cfg.buf==='stable')),
@@ -1018,7 +1023,7 @@ const v=$('#v'),pl=$('#player');let hls=null,ctx=null,recov=0,resumeAt=0,lastSav
 function stop(){if(hls){hls.destroy();hls=null}v.removeAttribute('src');v.load()}
 function setState(k,msg){
   const st=$('#state');st.dataset.k=k||'';st.hidden=!k;
-  st.innerHTML=k==='load'?'<div class="spin" aria-label="Chargement"></div>':k==='ready'?`<button class="big" data-act="resume" aria-label="Lire">${I.play}</button>`:k==='err'?`<div><p class="st-t">Lecture impossible</p><p class="st-s">${msg}</p><div class="st-a"><button class="btn pri sm" data-act="retry">Réessayer</button>${ctx&&ctx.kind==='live'?'<button class="btn sec sm" data-act="znext">Chaîne suivante</button>':'<button class="btn sec sm" data-act="pclose">Retour</button>'}</div></div>`:'';
+  st.innerHTML=k==='load'?'<div class="spin" aria-label="Chargement"></div>':k==='ready'?`<button class="big" data-act="resume" aria-label="Lire">${I.play}</button>`:k==='err'?`<div><p class="st-t">Lecture impossible</p><p class="st-s">${msg}</p><div class="st-a"><button class="btn pri sm" data-act="retry">Réessayer</button>${window.ZapDesk?'<button class="btn sec sm" data-act="vlc">Ouvrir dans VLC</button>':''}${ctx&&ctx.kind==='live'?'<button class="btn sec sm" data-act="znext">Chaîne suivante</button>':'<button class="btn sec sm" data-act="pclose">Retour</button>'}</div></div>`:'';
 }
 function fail(net){setState('err',net?"Ce flux ne répond pas, ou son serveur refuse la lecture dans un navigateur.":"Ce fichier utilise un format que ce navigateur ne sait pas lire (souvent MKV ou AVI).")}
 function start(url,o){
@@ -1149,7 +1154,12 @@ $('#drL').addEventListener('click',e=>{const b=e.target.closest('[data-zap]');if
 v.addEventListener('click',toggle);v.addEventListener('dblclick',fs);
 let it;function wake(){pl.classList.remove('idle');clearTimeout(it);it=setTimeout(()=>{if(!v.paused&&$('#drawer').hidden)pl.classList.add('idle')},3000)}
 pl.addEventListener('pointermove',wake);pl.addEventListener('pointerdown',wake);
-$('#state').addEventListener('click',e=>{const a=e.target.closest('[data-act]')?.dataset.act;if(a==='resume')v.play().then(()=>setState(null)).catch(()=>{});if(a==='retry')start(ctx.url,{title:$('#pName').textContent,sub:$('#pSub').textContent,live:ctx.kind==='live',resume:ctx.kind!=='live'?prog[ctx.item.id]?.t:0});if(a==='znext')zap(1);if(a==='pclose')closePlayer()});
+$('#state').addEventListener('click',e=>{const a=e.target.closest('[data-act]')?.dataset.act;if(a==='resume')v.play().then(()=>setState(null)).catch(()=>{});if(a==='retry')start(ctx.url,{title:$('#pName').textContent,sub:$('#pSub').textContent,live:ctx.kind==='live',resume:ctx.kind!=='live'?prog[ctx.item.id]?.t:0});if(a==='znext')zap(1);if(a==='pclose')closePlayer();if(a==='vlc')openVlc()});
+function openVlc(){
+  if(!window.ZapDesk||!ctx)return;v.pause();
+  ZapDesk.openVlc(ctx.url,$('#pName').textContent).then(r=>{if(r==='missing')toast("Installez VLC (gratuit) depuis la page qui vient de s'ouvrir, puis réessayez.");else toast('Ouverture dans VLC…')}).catch(()=>{});
+}
+if(window.ZapDesk){$('#pVlc').hidden=false;$('#pVlc').onclick=openVlc}
 
 /* ---------- interactions ---------- */
 document.addEventListener('click',e=>{
@@ -1163,6 +1173,8 @@ document.addEventListener('click',e=>{
     else if(a==='vpn-off'){try{NAT.vpnOff()}catch(e){}}
     else if(a==='vpn-custom'){$('#wgErr').textContent='';$('#wgd').showModal();if(TV)$('#wgUrl').focus()}
     else if(a==='vpn-custom-on')vpnOn('custom');
+    else if(a==='warp-win'){try{ZapDesk.openLink('https://one.one.one.one/')}catch(e){}}
+    else if(a==='vlc-get'){try{ZapDesk.openLink('https://www.videolan.org/vlc/')}catch(e){}}
     else if(/^(fmt|buf|dns|anim)-/.test(a)){const[k,v]=a.split('-');cfg[k]=k==='dns'?v==='on':v;saveCfg();rerender()}
     else if(a==='reload'){toast('Actualisation du catalogue…');const s=curSrc();if(s)refreshLib(s,true)}
     else if(a==='clear'){try{NAT&&NAT.clearCache()}catch(e){}tints.clear();S.set('tints',{});toast('Cache des images vidé')}

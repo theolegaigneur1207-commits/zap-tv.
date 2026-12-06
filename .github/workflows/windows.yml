@@ -1,0 +1,40 @@
+name: Construire l'app Windows
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - "desktop/**"
+      - "app/src/main/assets/index.html"
+      - ".github/workflows/windows.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Construire l'installateur
+        shell: bash
+        run: |
+          mkdir -p desktop/app
+          cp app/src/main/assets/index.html desktop/app/index.html
+          cd desktop
+          npm install --no-audit --no-fund
+          npm run dist
+
+      - name: Publier (sans remplacer la version Android)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: windows-1.2.${{ github.run_number }}
+          name: Zap TV pour Windows 1.2.${{ github.run_number }}
+          files: desktop/dist/ZapTV-Setup.exe
+          make_latest: false

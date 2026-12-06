@@ -80,6 +80,12 @@ Le bouton **Réglages**, en bas du menu de gauche, regroupe :
 
 Dans la fiche d'un film ou d'une série, le **cœur** l'ajoute à vos coups de cœur (rubrique **J'aime**). L'accueil propose ensuite « Recommandé pour vous » et « Parce que vous avez aimé… ».
 
+## 6. Zap TV sur Windows
+
+GitHub fabrique aussi un installateur Windows (`ZapTV-Setup.exe`), publié dans **Releases** sous le nom « Zap TV pour Windows ». Double-cliquez dessus pour installer : un raccourci Zap TV apparaît sur le bureau. Windows peut afficher « Windows a protégé votre ordinateur » (l'app n'est pas signée) : cliquez sur **Informations complémentaires**, puis **Exécuter quand même**.
+
+Sur PC : F11 pour le plein écran, et le bouton **Ouvrir dans VLC** pour les vidéos que l'app ne lit pas (MKV, AVI). Pour le VPN, installez l'appli gratuite Cloudflare WARP (1.1.1.1).
+
 ## Personnaliser
 
 - **Nom de l'app** : `app/src/main/res/values/strings.xml`.
